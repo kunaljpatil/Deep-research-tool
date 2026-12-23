@@ -1,88 +1,39 @@
-from agents import build_reader_agent, build_search_agent, write_chain, critic_chain
+"""CLI entry point for the upgraded multi-agent Deep Research pipeline."""
+import asyncio
+
+from backend.app.core.logging import configure_logging
+from backend.app.database.connection import SessionLocal, init_db
+from backend.app.database.repositories.research_repo import ResearchRepository
+from backend.app.services.research_orchestrator import orchestrator
 
 
-import warnings
+async def run_cli(topic: str) -> None:
+    configure_logging()
+    init_db()
+    rid = orchestrator.new_research_id()
+    db = SessionLocal()
+    ResearchRepository(db).create_job(rid, topic)
+    db.close()
 
-warnings.filterwarnings(
-    "ignore",
-    message="Model .* uses fixed sampling defaults.*",
-    category=UserWarning
-)
+    print(f"Starting research job {rid} for: {topic}")
+    await orchestrator.run_pipeline(rid, topic)
 
-def run_research_pipeline(topic : str):
-    '''This Function is use to run all required function at all in one command!!!!'''
-    state= {}
-    
-    
-    # Search agent working 
-    
-    search_agent = build_search_agent()
-    search_results = search_agent.invoke({
-    "messages": [
-        {"role": "user","content": f"Find recent, reliable and detailed information about: {topic}"}
-    ]})
-    state['search_result'] = search_results['messages'][-1].content  
-    
-    
-    # print("\n search result ",state['search_result'])
-    
+    db = SessionLocal()
+    repo = ResearchRepository(db)
+    report = repo.get_latest_report(rid)
+    critic = repo.get_critic_history(rid)
+    db.close()
 
-    # Reader agent working 
-    
-    reader_agent = build_reader_agent()
-    reader_result = reader_agent.invoke({
-        "messages": [
-            {
-                "role": "user",
-                "content": (
-                    f"Based on the following search results about '{topic}', "
-                    f"pick the most relevant URL and scrape it for deeper content.\n\n"
-                    f"Search Results:\n{state['search_result'][:800]}"
-                )
-            }
-        ]
-    })
-    
-    state['scraped_content'] = reader_result['messages'][-1].content
-
-    # print("\nscraped content: \n", state['scraped_content'])
-      
-    
-    # Writer Chain working 
-    print('\n'+"="*50)
-    print('STEP 1 = Writer Agent Working!!!!')       
-    print('\n'+"="*50)
-    
-    research_combined = (
-        f'SEARCH RESULTS : \n {state['search_result']}\n\n'
-        f'SCRAP CONTENT : \n {state['scraped_content']}'
-    )
-    
-    
-    state['report'] = write_chain.invoke({
-        'topic': topic ,
-        'research': research_combined
-    })
-    
-    print('\nFINAL REPORT\n', state['report'])
-        
-    
-    #Critic Chain working 
-    print('\n'+"="*50)
-    print('STEP 2 = Critic Agent Analyzing !!!!')              
-    print('\n'+"="*50)
-    
-    
-    state['feedback'] = critic_chain.invoke({
-        'report': state['report']
-    })
-    
-    
-    print('\nnCritic Report\n', state['feedback'])
-
-    return state 
+    if report:
+        print("\n" + "=" * 60)
+        print(report.markdown_content)
+    if critic:
+        last = critic[-1]
+        print("\n" + "=" * 60)
+        print(f"Critic Score: {last.overall_score}/10 | Verdict: {last.evaluation_json.get('verdict')}")
 
 
 if __name__ == "__main__":
-    topic = input("\n Enter a research topic : ")
-    run_research_pipeline(topic)
+    user_topic = input("\nEnter a research topic: ").strip()
+    if user_topic:
+        asyncio.run(run_cli(user_topic))
