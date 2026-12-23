@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Deep Research Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+        </div>
+        <span>Deep Research</span>
+      </div>
+
+      <button class="btn-primary full" id="newBtn">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New research
+      </button>
+
+      <div class="side-label">Recent</div>
+      <nav class="history" id="history" aria-label="Research history"></nav>
+
+      <div class="side-footer">
+        <label class="toggle" title="Run with simulated data (no backend needed)">
+          <input type="checkbox" id="demoToggle" />
+          <span class="track"><span class="thumb"></span></span>
+          <span>Demo mode</span>
+        </label>
+        <div class="row">
+          <input class="api-input" id="apiUrl" placeholder="API base URL (blank = same origin)" spellcheck="false" />
+        </div>
+        <button class="btn-ghost full" id="themeBtn">Toggle theme</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu" id="menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="crumb" id="crumb">New research</div>
+        <div class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Idle</span></div>
+      </header>
+
+      <!-- Empty state -->
+      <section class="hero" id="hero">
+        <h1>What do you want to <span class="grad">research</span>?</h1>
+        <p class="sub">A multi-agent pipeline searches the web, reads the best source, writes a report, and has a critic review it.</p>
+
+        <form class="composer big" id="heroForm">
+          <textarea id="heroInput" rows="2" placeholder="e.g. Impact of solid-state batteries on the EV market" required></textarea>
+          <div class="composer-bar">
+            <div class="hint">Press <kbd>Enter</kbd> to start · <kbd>Shift</kbd>+<kbd>Enter</kbd> for new line</div>
+            <button class="btn-primary" type="submit">Start research
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </form>
+
+        <div class="chips" id="chips">
+          <button class="chip" type="button">State of quantum computing in 2026</button>
+          <button class="chip" type="button">How do GLP-1 drugs affect healthcare costs?</button>
+          <button class="chip" type="button">Open-source LLMs vs proprietary models</button>
+          <button class="chip" type="button">Future of nuclear fusion energy</button>
+        </div>
+
+        <div class="features">
+          <div class="feat"><b>Search agent</b><span>Finds recent, reliable sources</span></div>
+          <div class="feat"><b>Reader agent</b><span>Scrapes the most relevant page</span></div>
+          <div class="feat"><b>Writer</b><span>Synthesises a structured report</span></div>
+          <div class="feat"><b>Critic</b><span>Scores and challenges the draft</span></div>
+        </div>
+      </section>
+
+      <!-- Research view -->
+      <section class="work hidden" id="work">
+        <div class="work-head">
+          <div>
+            <div class="eyebrow">Research topic</div>
+            <h2 id="topicTitle"></h2>
+          </div>
+          <div class="work-actions">
+            <span class="timer" id="timer">00:00</span>
+            <button class="btn-ghost" id="stopBtn">Stop</button>
+          </div>
+        </div>
+
+        <ol class="stepper" id="stepper"></ol>
+
+        <div class="grid">
+          <div class="panel report-panel">
+            <div class="tabs" role="tablist" id="tabs">
+              <button class="tab active" data-tab="report" role="tab">Report</button>
+              <button class="tab" data-tab="feedback" role="tab">Critic <span class="badge hidden" id="scoreBadge"></span></button>
+              <button class="tab" data-tab="search_result" role="tab">Search results</button>
+              <button class="tab" data-tab="scraped_content" role="tab">Scraped source</button>
+              <div class="spacer"></div>
+              <button class="icon-btn" id="copyBtn" title="Copy current tab">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+              </button>
+              <button class="icon-btn" id="dlBtn" title="Download report (.md)">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+              </button>
+            </div>
+            <article class="content prose" id="content"></article>
+          </div>
+
+          <aside class="panel log-panel">
+            <div class="panel-title">Activity</div>
+            <ul class="log" id="log"></ul>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
