@@ -1,133 +1,254 @@
-# Deep Research Agent — FastAPI Multi-Agent Backend
+# Deep Research Agent 🔍
 
-An evidence-based, multi-source AI research backend built with **FastAPI**, **LangChain**, **Google Gemini**, **Tavily**, **aiohttp**, and **SQLAlchemy** (PostgreSQL / SQLite).
+An AI-powered research assistant that takes a topic, searches the web, gathers information from multiple sources, and turns it into a structured research report.
 
-> **Scope note:** This upgrade focuses on the backend and AI research pipeline. Existing frontend files (`index.html`, `app.js`, `styles.css`) were preserved untouched.
+Instead of manually opening multiple websites, reading articles, and organizing information, this tool automates much of the research process using AI agents.
+
+The goal is simple: make online research faster, more organized, and easier to understand.
+
+## 🚀 Live Demo
+
+**[Try Deep Research Agent](https://deep-research-tool.onrender.com/)**
 
 ---
 
-## System Architecture
+## 📌 What Does This Project Do?
+
+You enter a research topic, and the system takes care of the research workflow.
+
+It uses AI agents and web search tools to:
+
+- Understand the given research topic.
+- Break the topic into relevant search queries.
+- Search for information across multiple web sources.
+- Extract useful information from relevant web pages.
+- Organize findings into a structured research report.
+- Include source references to support the findings.
+- Review the generated report and suggest improvements.
+
+The result is a readable report containing an introduction, key findings, conclusion, and relevant source URLs.
+
+## ⚙️ How It Works
+
+The application follows a multi-step AI research workflow.
+
+1. **Topic Input:** The user enters a topic they want to research.
+2. **Research Planning:** The AI breaks the topic into smaller research areas and generates targeted search queries.
+3. **Web Search:** Tavily searches the web to discover relevant information and sources.
+4. **Content Extraction:** Relevant web pages are scraped using aiohttp and BeautifulSoup.
+5. **Information Processing:** The collected information is organized into useful research findings.
+6. **Report Generation:** Google Gemini generates a structured report based on the gathered research.
+7. **Report Evaluation:** A critic agent reviews the report, evaluates its quality, and identifies areas for improvement.
+
+Finally, the user receives a structured research report with relevant references.
+
+## 🏗️ System Architecture
+
+The project uses a multi-agent architecture where different components handle different research responsibilities.
+
+| Component | Responsibility |
+|---|---|
+| Planner Agent | Breaks down research topics |
+| Search Agent | Finds relevant web sources |
+| Scraping Service | Extracts webpage content |
+| Evidence Extraction | Organizes collected information |
+| Writer Agent | Generates research reports |
+| Critic Agent | Reviews report quality |
+| Evaluation Module | Measures research and retrieval quality |
+
+The backend also supports asynchronous research execution, progress streaming, and report storage.
+
+## 🛠️ Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Backend | FastAPI |
+| AI / LLM | Google Gemini |
+| Agent Framework | LangChain |
+| Web Search | Tavily API |
+| Web Scraping | aiohttp, BeautifulSoup |
+| Database | PostgreSQL, SQLite |
+| ORM | SQLAlchemy |
+| Data Validation | Pydantic |
+| Frontend | HTML, CSS, JavaScript |
+| Deployment | Render |
+| Containerization | Docker |
+
+## ✨ Key Features
+
+- **Multi-Agent Research:** Separate agents handle planning, searching, writing, and reviewing.
+- **Multi-Source Search:** Collects information from multiple web sources.
+- **Automated Web Scraping:** Extracts relevant content from discovered URLs.
+- **Structured Reports:** Generates organized reports with key findings and conclusions.
+- **Source References:** Includes relevant URLs and citation references in research reports.
+- **AI-Based Review:** Evaluates generated reports and identifies areas for improvement.
+- **Asynchronous Processing:** Runs research tasks in the background.
+- **Progress Tracking:** Supports real-time progress updates through Server-Sent Events (SSE).
+- **Research History:** Stores research jobs and their associated results.
+- **API Support:** Provides endpoints for research, reports, sources, and evaluation.
+
+## 📂 Project Structure
 
 ```text
-POST /api/research
-  │
-  ▼
-ResearchOrchestrator (async background task + SSE event stream)
-  ├── 1. PlannerAgent           ──► Topic decomposition, dimensions, 3-5 targeted queries
-  ├── 2. SearchService          ──► Multi-query Tavily discovery + URL/title deduplication
-  ├── 3. SourceVerification     ──► Category classification, credibility & relevance ranking
-  ├── 4. ScrapingService        ──► Concurrent aiohttp + BeautifulSoup extraction + sanitization
-  ├── 5. EvidenceExtraction     ──► Structured EvidenceItems + bounded adaptive follow-up search
-  ├── 6. WriterAgent            ──► Cited Markdown report ([1], [2]) + CitationService validation
-  ├── 7. CriticAgent + Loop     ──► Structured 6-axis scoring + up to 2 revision rounds
-  └── 8. EvaluationMetrics      ──► Retrieval, Research Quality, Report Quality, Engineering metrics
+Deep-research-tool/
+│
+├── backend/
+│   ├── app/
+│   │   ├── agents/
+│   │   ├── api/
+│   │   ├── core/
+│   │   ├── database/
+│   │   ├── evaluation/
+│   │   ├── schemas/
+│   │   └── services/
+│   │
+│   └── tests/
+│
+├── agents.py
+├── tools.py
+├── pipeline.py
+│
+├── index.html
+├── app.js
+├── styles.css
+│
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+├── pyproject.toml
+├── .env.example
+└── README.md
 ```
 
----
+## 🔧 Installation and Setup
 
-## Project Structure
+Follow these steps to run the project locally.
 
-```text
-backend/
-  app/
-    main.py                     # FastAPI app, lifespan, CORS, exception handlers
-    core/
-      config.py                 # Pydantic Settings (.env)
-      logging.py                # Structured JSON logging + secret redaction
-      exceptions.py             # Centralized HTTP error handling
-    schemas/                    # Pydantic request/response & domain models
-    database/
-      connection.py             # SQLAlchemy engine & session management
-      models.py                 # ORM tables (jobs, queries, sources, evidence, reports, critic, eval)
-      repositories/
-        research_repo.py        # Persistence repository
-    services/
-      llm_service.py            # Gemini client, retry, structured output, token tracking
-      search_service.py         # Multi-query Tavily + URL normalization & deduplication
-      source_verification.py    # Source categorization, credibility & diversity ranking
-      scraping_service.py       # Concurrent async scraper + prompt-injection sanitization
-      evidence_extraction.py    # Structured Pydantic evidence extraction
-      citation_service.py       # [n] citation mapping, References builder & validator
-      research_orchestrator.py  # Background execution, SSE streaming, cancellation
-    agents/
-      planner.py                # Topic decomposition & gap-filling follow-up queries
-      writer_agent.py           # Evidence-grounded report writer & revision mode
-      critic_agent.py           # Structured critic & revision gate
-    evaluation/
-      metrics.py                # Precision@K, Recall@K, citation precision, engineering metrics
-      dataset.py                # 20-case benchmark dataset
-      runner.py                 # Benchmark evaluation runner
-    api/routes/
-      health.py                 # GET /api/health
-      research.py               # POST /api/research, GET /api/research, /{id}, /{id}/stream, /{id}/cancel
-      reports.py                # GET /api/research/{id}/report
-      sources.py                # GET /api/research/{id}/sources
-      evaluation.py             # GET /api/research/{id}/evaluation
-  tests/
-    test_unit_services.py
-    test_api_integration.py
-    test_e2e_pipeline.py
-pipeline.py                     # CLI runner using the upgraded orchestrator
-Dockerfile
-docker-compose.yml              # FastAPI + PostgreSQL 16
-requirements.txt
-.env.example
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/kunaljpatil/Deep-research-tool.git
+
+cd Deep-research-tool
 ```
 
----
+### 2. Create a Virtual Environment
 
-## Setup & Running Locally
-
-### 1. Configure Environment
-Copy `.env.example` to `.env` and set your keys:
-```env
-GEMINI_API_KEY=...
-TAVILY_API_KEY=...
+```bash
+python -m venv .venv
 ```
 
-### 2. Install Dependencies
+Activate the environment:
+
+**Windows:**
+```bash
+.venv\Scripts\activate
+```
+
+**Linux / macOS:**
+```bash
+source .venv/bin/activate
+```
+
+### 3. Install Dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Run FastAPI Server
+### 4. Configure Environment Variables
+
+Create a `.env` file in the project root and add your API credentials.
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+TAVILY_API_KEY=your_tavily_api_key
+```
+
+You can obtain the API credentials from:
+
+- Google Gemini: https://aistudio.google.com/
+- Tavily: https://tavily.com/
+
+### 5. Run the Application
+
+Start the FastAPI backend:
+
 ```bash
 uvicorn backend.app.main:app --reload --port 8000
 ```
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
-- Health check: `GET http://localhost:8000/api/health`
 
-### 4. Run CLI Mode
-```bash
-python pipeline.py
-```
+Open the application API documentation:
 
-### 5. Run with Docker (FastAPI + PostgreSQL)
+http://localhost:8000/docs
+
+### 6. Run with Docker
+
+If you prefer Docker, use:
+
 ```bash
 docker compose up --build
 ```
 
----
+## 🔗 API Endpoints
 
-## API Endpoints
+The backend exposes the following REST API endpoints:
 
 | Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/api/health` | Database & API key readiness check |
-| `POST` | `/api/research` | Queue a background research job (`202 Accepted`) |
-| `GET` | `/api/research` | List recent research jobs |
-| `GET` | `/api/research/{research_id}` | Job status, stage states, plan, counts |
-| `GET` | `/api/research/{research_id}/stream` | Server-Sent Events (SSE) progress stream |
-| `POST` | `/api/research/{research_id}/cancel` | Cancel a running job |
-| `GET` | `/api/research/{research_id}/report` | Final Markdown report, references, critic & revisions |
-| `GET` | `/api/research/{research_id}/sources` | Queries, verified sources, and extracted evidence |
-| `GET` | `/api/research/{research_id}/evaluation` | Retrieval, quality, and engineering metrics |
+|---|---|---|
+| GET | `/api/health` | Check API and database health |
+| POST | `/api/research` | Start a research task |
+| GET | `/api/research` | Retrieve research history |
+| GET | `/api/research/{research_id}` | Get research status |
+| GET | `/api/research/{research_id}/stream` | Stream research progress |
+| POST | `/api/research/{research_id}/cancel` | Cancel a research task |
+| GET | `/api/research/{research_id}/report` | Retrieve the final report |
+| GET | `/api/research/{research_id}/sources` | Retrieve research sources |
+| GET | `/api/research/{research_id}/evaluation` | Retrieve evaluation results |
 
----
+## 🧪 Testing
 
-## Running Tests
+Run the backend test suite using:
 
 ```bash
 pytest backend/tests -v
 ```
+
+## 🎯 What I Learned
+
+Building this project helped me understand how different AI components can work together to solve a practical problem.
+
+Some of the important concepts I explored include:
+
+- Building AI agents using LangChain.
+- Integrating Google Gemini with Python applications.
+- Working with web search APIs and web scraping.
+- Designing multi-step AI workflows.
+- Developing REST APIs using FastAPI.
+- Managing asynchronous tasks and streaming progress.
+- Working with SQLAlchemy and relational databases.
+- Generating and evaluating AI-based research reports.
+- Deploying an AI application using Render and Docker.
+
+## 🔮 Future Improvements
+
+Some areas that could make the project even better:
+
+- Improve source credibility and evidence verification.
+- Add support for exporting reports as PDF.
+- Introduce more advanced research evaluation metrics.
+- Improve handling of inaccessible or poorly structured web pages.
+- Add more control over research depth and report customization.
+
+## 👨‍💻 Author
+
+**Kunal J. Patil**
+
+- GitHub: https://github.com/kunaljpatil
+- Project Repository: https://github.com/kunaljpatil/Deep-research-tool
+- Live Application: https://deep-research-tool.onrender.com/
+
+---
+
+*Built to explore practical applications of AI agents, web research automation, and LLM-powered report generation.*
